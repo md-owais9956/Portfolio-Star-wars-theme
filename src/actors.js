@@ -157,8 +157,17 @@ export class Actor {
     const s = this.spec; if (!s.saber) { this.saber = null; return; }
     const sock = new THREE.Group(); sock.name = 'saberSocket';
     const hand = wp('RightHand');
+    // The RightHand bone origin is the WRIST. Move the grip into the fist: along the hand
+    // towards the knuckles and slightly below (palm down in T-pose) so the fingers wrap the hilt.
+    const knuckle = bone(this.model, 'RightHandMiddle1');
+    const handDir = wp('RightHand').sub(wp('RightForeArm')).setY(0).normalize();
+    const grip = knuckle
+      ? hand.clone().lerp(knuckle.getWorldPosition(V()), 0.8)
+      : hand.clone().add(handDir.clone().multiplyScalar(0.08));
+    grip.y -= 0.03;
     // T-pose, palm down: grip axis (blade) runs across the palm = world +Z (out of the thumb side)
-    sock.position.copy(hand).add(V(0, -0.005, 0.0));
+    sock.position.copy(grip);
+    this.gripOffsetBind = grip.clone().sub(hand); // wrist → grip, world space at bind
     sock.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 0, 1));
     this.root.add(sock);
     const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.02, 0.27, 14), new THREE.MeshStandardMaterial({ color: 0x9a9aa2, metalness: 1, roughness: 0.28 }));
@@ -243,8 +252,13 @@ export class Actor {
   _ik(ik, yawQ, right) {
     const { RightArm: A, RightForeArm: B, RightHand: H } = this.b;
     const keep = [A, B, H].map((b) => b.quaternion.clone());
-    const a = A.getWorldPosition(V()), T = ik.p.clone();
-    // grip centre sits ≈ at wrist; blade axis defines hand orientation
+    const a = A.getWorldPosition(V());
+    // blade axis defines hand orientation; solve that first so we know where the wrist must go
+    const desired = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ik.d.clone().normalize());
+    const handQ = desired.multiply(this.socketLocalQ.clone().invert());
+    // ik.p is the grip (hilt) target → wrist = grip − rotated wrist→grip offset
+    const off = this.gripOffsetBind.clone().applyQuaternion(handQ.clone().multiply(this.handBindQ.clone().invert()));
+    const T = ik.p.clone().sub(off);
     const toT = T.clone().sub(a), reach = this.l1 + this.l2 - 0.002;
     let d = toT.length(); const dir = toT.clone().normalize(); d = THREE.MathUtils.clamp(d, 0.12, reach);
     const T2 = a.clone().add(dir.clone().multiplyScalar(d));
@@ -261,8 +275,7 @@ export class Actor {
     aim(A, a, B.getWorldPosition(V()), E);
     aim(B, E, H.getWorldPosition(V()), T2);
     // hand: socket +Y (blade) → ik.d
-    const desired = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ik.d.clone().normalize());
-    setWorldQuat(H, desired.multiply(this.socketLocalQ.clone().invert()));
+    setWorldQuat(H, handQ);
     if (ik.w < 0.999) { [A, B, H].forEach((b, i) => b.quaternion.slerp(keep[i], 1 - ik.w)); A.updateWorldMatrix(false, true); }
   }
 }

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#1a0606"/>
+      <stop offset="1" stop-color="#050505"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#ff2216" stroke-opacity=".35" stroke-width="1.5"/>
+  <g transform="rotate(-45 32 32)">
+    <!-- blade -->
+    <rect x="29.5" y="6" width="5" height="34" rx="2.5" fill="#ff2216" filter="url(#glow)"/>
+    <rect x="31" y="7" width="2" height="32" rx="1" fill="#fff4f2"/>
+    <!-- hilt -->
+    <rect x="28.5" y="40" width="7" height="17" rx="1.5" fill="#a0a0a8"/>
+    <rect x="28" y="40" width="8" height="2.5" rx="1" fill="#d8d8de"/>
+    <rect x="28.5" y="45" width="7" height="1.6" fill="#1b1b1f"/>
+    <rect x="28.5" y="48.5" width="7" height="1.6" fill="#1b1b1f"/>
+    <rect x="28.5" y="52" width="7" height="1.6" fill="#1b1b1f"/>
+  </g>
+</svg>
